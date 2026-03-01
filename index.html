@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Project Showcase</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div id="virtual-cursor"></div>
+    <!-- Electrical Puzzle Intro Screen -->
+    <div id="intro-screen">
+      <!-- Tube Light -->
+      <div id="tube-light">
+        <div class="tube-holder left"></div>
+        <div class="tube-glass"></div>
+        <div class="tube-holder right"></div>
+        <div class="tube-glow"></div>
+      </div>
+
+      <!-- Fuse Blown Message -->
+      <div id="fuse-blown-message">
+        <h2>FUSE BLOWN!</h2>
+        <p>Refresh the page to try again.</p>
+      </div>
+
+      <!-- Intro Text -->
+      <div id="intro-text">Plug in to power up</div>
+
+      <!-- Electrical Components Container -->
+      <div id="electrical-components">
+        <!-- Nepali Style Plug (draggable) - Type D with 3 round pins -->
+        <div id="plug" draggable="true">
+          <div class="plug-body">
+            <div class="plug-pins">
+              <div class="plug-pin top"></div>
+              <div class="plug-pin-row">
+                <div class="plug-pin"></div>
+                <div class="plug-pin"></div>
+              </div>
+            </div>
+          </div>
+          <div class="plug-cord"></div>
+        </div>
+
+        <!-- Nepali Style Socket - Type D with 3 round holes -->
+        <div id="socket">
+          <div class="socket-body">
+            <div class="socket-holes">
+              <div class="socket-hole top"></div>
+              <div class="socket-hole-row">
+                <div class="socket-hole"></div>
+                <div class="socket-hole"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Nepali Style Switch - Piano/Rocker type -->
+        <div id="switch-container">
+          <div id="switch" class="on">
+            <div class="switch-rocker">
+              <div class="rocker-on">I</div>
+              <div class="rocker-off">O</div>
+            </div>
+            <div class="switch-indicator"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Site Content (hidden initially) -->
+    <div id="main-content" style="display: none;">
+    <!-- Navbar -->
+    <nav id="navbar">
+      <div class="nav-left">
+        <a href="#" id="home-link">Home</a>
+      </div>
+
+      <div class="profiles">
+        <div class="profile-item" id="profile-anish">
+          <img src="assets/images/Anish Kumar Neupane.jpg" alt="AnishKN" />
+          <span>AnishKN</span>
+        </div>
+        <div class="profile-item" id="profile-gaurab">
+          <img src="assets/images/Gaurav Basnet.jpg" alt="Gaurab" />
+          <span>Gaurab</span>
+        </div>
+        <div class="profile-item" id="profile-santosh">
+          <img src="assets/images/Santosh Bastola.jpg" alt="Santosh" />
+          <span>Santosh</span>
+        </div>
+      </div>
+    </nav>
+
+    <div id="projects-section">
+  <h2>Project Showcase</h2>
+
+  <div class="tabs-container">
+    <button class="tab-button" data-user="anish">
+      <img src="assets/images/Anish Kumar Neupane.jpg" alt="Anish">
+      <span>Anish</span>
+    </button>
+    <button class="tab-button" data-user="gaurab">
+      <img src="assets/images/Gaurav Basnet.jpg" alt="Gaurab">
+      <span>Gaurab</span>
+    </button>
+    <button class="tab-button" data-user="santosh">
+      <img src="assets/images/Santosh Bastola.jpg" alt="Santosh">
+      <span>Santosh</span>
+    </button>
+  </div>
+
+  <div class="projects-row" id="row-anish"></div>
+  <div class="projects-row" id="row-gaurab"></div>
+  <div class="projects-row" id="row-santosh"></div>
+</div>
+<script src="script.js"></script>
+      </div>
+    </div>
+    </div>
+    <!-- End Main Content -->
+
+    <!-- CRT Overlay for periodic glitch effect -->
+    <div id="crt-overlay" aria-hidden="true"></div>
+     <div id="funny-toast" class="funny-toast hidden"></div>
+
+    <script>
+      // State
+      let switchOn = true;
+      let pluggedIn = false;
+      let fuseBlown = false;
+      let correctSequence = false; // true if user turned off switch before plugging in
+
+      // Elements
+      const introScreen = document.getElementById('intro-screen');
+      const mainContent = document.getElementById('main-content');
+      const plug = document.getElementById('plug');
+      const socket = document.getElementById('socket');
+      const switchEl = document.getElementById('switch');
+      const tubeLight = document.getElementById('tube-light');
+      const fuseMessage = document.getElementById('fuse-blown-message');
+
+      // -------------------
+  // Sounds
+  // -------------------
+  const switchOnSound = new Audio('assets/sounds/switch.mp3');
+  const switchOffSound = new Audio('assets/sounds/switch.mp3');
+  const fuseBlownSound = new Audio('assets/sounds/boom.mp3');
+
+  // Prevent sound overlap
+  function playSound(sound) {
+    sound.currentTime = 0;
+    sound.play().catch(() => {});
+  }
+
+      // Drag and Drop for Plug
+      plug.addEventListener('dragstart', (e) => {
+        if (fuseBlown) return;
+        e.dataTransfer.setData('text/plain', 'plug');
+        plug.classList.add('dragging');
+      });
+
+      plug.addEventListener('dragend', () => {
+        plug.classList.remove('dragging');
+      });
+
+      socket.addEventListener('dragover', (e) => {
+        if (fuseBlown || pluggedIn) return;
+        e.preventDefault();
+        socket.classList.add('drag-over');
+      });
+
+      socket.addEventListener('dragleave', () => {
+        socket.classList.remove('drag-over');
+      });
+
+      socket.addEventListener('drop', (e) => {
+        e.preventDefault();
+        socket.classList.remove('drag-over');
+        
+        if (fuseBlown || pluggedIn) return;
+        
+        // Plug in - position plug over socket
+        pluggedIn = true;
+        socket.classList.add('has-plug');
+        
+        // Move plug into the socket by appending it to socket and positioning
+        socket.appendChild(plug);
+        plug.classList.add('plugged-in');
+
+        // Check if switch was ON when plugging in (BAD - fuse blows)
+        if (switchOn) {
+          blowFuse();
+        } else {
+          // Correct! Switch was OFF when plugging in
+          correctSequence = true;
+        }
+      });
+
+      // Switch Click Handler
+      switchEl.addEventListener('click', () => {
+        if (fuseBlown) return;
+        
+        switchOn = !switchOn;
+        switchEl.classList.toggle('on', switchOn);
+
+        // Toggle tube light based on switch state (regardless of plug status)
+        if (switchOn) {
+           playSound(switchOnSound); // 🔊 SWITCH ON SOUND
+          tubeLight.classList.remove('off');
+          introScreen.classList.remove('dim');
+          // If plugged in with correct sequence - grant access
+          if (pluggedIn && correctSequence) {
+            grantAccess();
+          } else if (pluggedIn && !correctSequence) {
+            // Turning on while plugged in without correct sequence - blow fuse
+            blowFuse();
+          }
+        } else {
+          // Turning off - turn off the light and dim the screen
+           playSound(switchOffSound); // 🔊 SWITCH OFF SOUND
+          tubeLight.classList.add('off');
+          introScreen.classList.add('dim');
+        }
+      });
+
+      function blowFuse() {
+        fuseBlown = true;
+        playSound(fuseBlownSound); // 🔥 FUSE BLOWN SOUND
+        introScreen.classList.add('fuse-blown');
+        tubeLight.classList.add('off');
+        fuseMessage.classList.add('show');
+      }
+
+      function grantAccess() {
+        // Animate tube light brighter then fade intro
+        tubeLight.classList.add('bright');
+        
+        setTimeout(() => {
+          introScreen.style.opacity = '0';
+          setTimeout(() => {
+            introScreen.style.display = 'none';
+            mainContent.style.display = 'block';
+            initVirtualCursor()
+          }, 500);
+        }, 800);
+      }
+    </script>
+    <!-- <script src="mouse_scripts.js"> </script> -->
+  </body>
+</html>
